@@ -53,4 +53,14 @@ class Helper {
   bool obterRespostaCorreta(){
     return _bancoDePerguntas[_numeroQuestaoAtual].respostas;
   }
+
+  // Retorna 'true' se a pergunta atual for a última da lista
+  bool jogoTerminou() {
+    return _numeroQuestaoAtual >= _bancoDePerguntas.length - 1;
+  }
+
+  // Reseta o contador para voltar à primeira pergunta
+  void reiniciarQuiz() {
+    _numeroQuestaoAtual = 0;
+  }
 }

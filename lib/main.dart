@@ -22,7 +22,8 @@ class QuizApp extends StatelessWidget {
         body: SafeArea(
           child: Padding(
             padding: EdgeInsets.symmetric(horizontal: 10.0),
-            child: QuizPage(), // Aqui chamamos o widget que realmente vai interagir com o usuário.
+            child:
+                QuizPage(), // Aqui chamamos o widget que realmente vai interagir com o usuário.
           ),
         ),
       ),
@@ -40,9 +41,68 @@ class QuizPage extends StatefulWidget {
 // A classe com o '_' é o "Estado" do widget. É ela que persiste os dados
 // na memória enquanto a tela está ativa.
 class _QuizPageState extends State<QuizPage> {
-
   // Lista que vai guardar os ícones de certo/errado na parte inferior da tela.
   List<Icon> marcadorDePontos = [];
+
+  // Função que confere a resposta e gerencia o fluxo de fim de jogo
+  void conferirResposta(bool respostaSelecionadaPeloUsuario) {
+    bool respostaCerta = helper.obterRespostaCorreta();
+
+    // 1. Verificamos se o jogo chegou ao fim utilizando o método do Helper
+    if (helper.jogoTerminou() == true) {
+      // Adicionamos o último ícone na tela antes de disparar o alerta
+      setState(() {
+        if (respostaCerta == respostaSelecionadaPeloUsuario) {
+          marcadorDePontos.add(Icon(Icons.check, color: Colors.green));
+        } else {
+          marcadorDePontos.add(Icon(Icons.close, color: Colors.red));
+        }
+      });
+
+      // showDialog: Abre o alerta (Modal/Popup) sobrepondo a tela
+      showDialog(
+        context: context,
+        barrierDismissible: false, // Impede de fechar clicando fora da caixa
+        builder: (BuildContext context) {
+          return AlertDialog(
+            title: Text(
+              'Quiz Finalizado!',
+              style: TextStyle(fontWeight: FontWeight.bold),
+            ),
+            content: Text('Você respondeu a todas as perguntas.'),
+            actions: <Widget>[
+              TextButton(
+                style: TextButton.styleFrom(
+                  foregroundColor: Colors.deepPurple,
+                ),
+                child:
+                    Text('Jogar Novamente', style: TextStyle(fontSize: 18.0)),
+                onPressed: () {
+                  // Limpa a tela e reseta o jogo
+                  setState(() {
+                    helper.reiniciarQuiz();
+                    marcadorDePontos.clear();
+                  });
+                  Navigator.of(context).pop(); // Fecha o alerta
+                },
+              ),
+            ],
+          );
+        },
+      );
+    } else {
+      // 2. Se NÃO for a última pergunta, acumula o ponto e avança
+      setState(() {
+        if (respostaCerta == respostaSelecionadaPeloUsuario) {
+          marcadorDePontos.add(Icon(Icons.check, color: Colors.green));
+        } else {
+          marcadorDePontos.add(Icon(Icons.close, color: Colors.red));
+        }
+
+        helper.proximaPergunta();
+      });
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -52,8 +112,9 @@ class _QuizPageState extends State<QuizPage> {
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: <Widget>[
-
-        MeuBotaoPersonalizado(textoDoBotao: 'confirmar'), // Componente customizado (modularizado) importado de botao.dart
+        MeuBotaoPersonalizado(
+            textoDoBotao:
+                'confirmar'), // Componente customizado (modularizado) importado de botao.dart
 
         // Expanded: Faz o widget filho ocupar todo o espaço disponível restante na tela.
         // O flex: 5 diz que esta área da pergunta deve ser 5 vezes maior que as áreas dos botões.
@@ -85,21 +146,7 @@ class _QuizPageState extends State<QuizPage> {
                 foregroundColor: Colors.white,
               ),
               onPressed: () {
-                bool respostaCerta = helper.obterRespostaCorreta();
-
-                if(respostaCerta == true){
-                  print('usuario acertou');
-                } else {
-                  print('usuario errou');
-                }
-
-                // setState(() {}): Este é o coração do StatefulWidget!
-                // Ele avisa o Flutter: "Ei, algum dado mudou! Por favor, rode o método build()
-                // novamente para atualizar a tela".
-                // É o equivalente lógico ao hook `useState` para forçar uma re-renderização.
-                setState(() {
-                  helper.proximaPergunta();
-                });
+                conferirResposta(true);
               },
               child: Text(
                 'Verdadeiro',
@@ -119,20 +166,7 @@ class _QuizPageState extends State<QuizPage> {
                 foregroundColor: Colors.white,
               ),
               onPressed: () {
-                bool respostaCerta = helper.obterRespostaCorreta();
-
-                if(respostaCerta == false){
-                  print('usuario acertou');
-                } else {
-                  print('usuario errou');
-                }
-
-                // Novamente o setState. Sem ele, a variável de controle lá no Helper
-                // avançaria para a próxima pergunta, mas a TELA não seria atualizada
-                // para mostrar o novo texto.
-                setState(() {
-                  helper.proximaPergunta();
-                });
+                conferirResposta(false);
               },
               child: Text(
                 'falso', // Dica: padronize para 'Falso' com letra maiúscula na UI.
